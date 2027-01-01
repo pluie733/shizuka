@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>静</title><style>
+@font-face{font-family:CI;src:url(ci.ttf)}@font-face{font-family:N;src:url(vf.ttf)}@font-face{font-family:SC;src:url(sc.ttf)}
+html,body{margin:0;height:100%;background:#efefef;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+</head><body><canvas id="c"></canvas><script>
+const C=document.getElementById('c'),X=C.getContext('2d'),W=1080,H=1920,PI=Math.PI,DUR=7.2;
+const cl=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
+const eio=t=>t<=0?0:t>=1?1:t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const eo=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3);
+const lerp=(a,b,k)=>a+(b-a)*k;
+let S=1,OX=0,OY=0,D=1;const IM={};
+function fit(){D=Math.min(2,devicePixelRatio||1);C.width=innerWidth*D;C.height=innerHeight*D;S=Math.max(innerWidth/W,innerHeight/H);OX=(innerWidth-W*S)/2;OY=(innerHeight-H*S)/2}
+addEventListener('resize',fit);
+function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);X.beginPath();X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath()}
+function star(x,y,r,a){if(r<=0||a<=0)return;X.save();X.globalAlpha=a;X.fillStyle='#2b2b2d';X.translate(x,y);X.beginPath();for(let k=0;k<4;k++){const an=k*PI/2-PI/2;X.lineTo(Math.cos(an)*r,Math.sin(an)*r);X.lineTo(Math.cos(an+PI/4)*r*.2,Math.sin(an+PI/4)*r*.2)}X.closePath();X.fill();X.restore()}
+function sp(str,x,y,tr,n){let cx=x;X.textAlign='left';let i=0;for(const c of str){if(n!=null&&i>=n)break;X.fillText(c,cx,y);cx+=X.measureText(c).width+tr;i++}}
+let TIME='00:37',DATE='01月02日 周六';
+function clock(){const d=new Date(),p=n=>String(n).padStart(2,'0');TIME=p(d.getHours())+':'+p(d.getMinutes());DATE=p(d.getMonth()+1)+'月'+p(d.getDate())+'日 周'+'日一二三四五六'[d.getDay()]}
+window.draw=function(t){
+ X.setTransform(1,0,0,1,0,0);X.fillStyle='#efefef';X.fillRect(0,0,C.width,C.height);X.setTransform(S*D,0,0,S*D,OX*D,OY*D);
+ // card geometry: open from the horizon line, then fly into rail
+ const op=eio(cl(t,.95,2.1)),fly=eio(cl(t,4.95,6.1));
+ const cx0=150,cw0=780,ch0=980,cy0=470;
+ let cx=cx0,cy=lerp(958,cy0,op),cw=cw0,ch=Math.max(2,ch0*op),r=44*op;
+ const TX=953,TY=600,TW=114,TH=143;
+ if(fly>0){cx=lerp(cx,TX,fly);cy=lerp(cy,TY,fly);cw=lerp(cw,TW,fly);ch=lerp(ch,TH,fly);r=lerp(r,10,fly)}
+ // rail
+ const rl=eo(cl(t,4.8,5.5));if(rl>0){const rx=lerp(W,937,rl);X.fillStyle='#f7f7f7';X.fillRect(rx,0,W-rx+2,H);X.fillStyle='rgba(0,0,0,.08)';X.fillRect(rx,0,1.5,H);
+  X.save();X.translate(rx+58,120);X.rotate(PI/2);X.fillStyle='#1e1e20';X.font='300 76px N';X.textAlign='left';X.fillText(TIME,0,0);X.font='500 22px SC';X.fillStyle='rgba(30,30,32,.55)';X.fillText(DATE,0,40);X.restore();
+  // second thumb: flower
+  const f2=eo(cl(t,6.0,6.6));if(f2>0){X.save();X.globalAlpha=f2;rr(rx+16,TY+TH+22,TW,TH,10);X.fillStyle='#e6e6e6';X.fill();X.clip();X.drawImage(IM.flower,rx+16+8,TY+TH+22+14,TW-16,(TW-16)*700/695);X.restore()}
+  // rail icons as hairline marks
+  X.strokeStyle='rgba(30,30,32,.75)';X.lineWidth=3;X.lineJoin='round';for(let i=0;i<3;i++){const a=eo(cl(t,5.7+i*.12,6.2+i*.12));if(a<=0)continue;X.globalAlpha=a;const x=rx+72,y=1400+i*150;X.beginPath();
+   if(i===0){X.arc(x,y,22,0,2*PI)}else if(i===1){X.moveTo(x-16,y-22);X.lineTo(x+16,y-22);X.lineTo(x+16,y+22);X.lineTo(x,y+10);X.lineTo(x-16,y+22);X.closePath()}else{X.arc(x,y,22,0,2*PI);X.stroke();X.beginPath();X.arc(x,y,5,0,2*PI);X.fillStyle='rgba(30,30,32,.75)';X.fill()}X.stroke()}
+  X.globalAlpha=1}
+ // horizon hairline
+ const hl=eo(cl(t,.15,1.1));if(hl>0&&op<1){X.fillStyle='rgba(30,30,32,'+(.55*(1-op))+')';X.fillRect(120,958,840*hl,1.5)}
+ // card with sea
+ if(op>0){X.save();rr(cx,cy,cw,ch,r);X.clip();const z=lerp(1.1,1.02,eo(cl(t,1,5)));const k=cw/cw0;
+  X.translate(cx+cw/2,cy+ch/2);X.scale(k*z,k*z);X.translate(-540,-958+(1-op)*0);X.drawImage(IM.sea,0,0,W,H);
+  // light glint crossing the water
+  const g=(t*60)%700;X.fillStyle='rgba(255,255,255,.18)';X.fillRect(300+g*.4,990,180,2);X.fillRect(420-g*.3,1040,120,1.5);
+  X.restore();
+  // curtain: sheer bands drifting across
+  const cu=cl(t,1.9,4.4);if(cu>0&&cu<1&&fly<1){X.save();rr(cx,cy,cw,ch,r);X.clip();for(let i=0;i<7;i++){const bx=lerp(1100,-500,cu)+i*90;X.fillStyle='rgba(252,252,252,'+(.07+.07*Math.sin(i*1.7+1)**2)+')';X.beginPath();X.moveTo(bx,cy-10);for(let y=cy;y<=cy+ch+10;y+=20){X.lineTo(bx+Math.sin(y*.008+t*1.6+i)*40+(y-cy)*.08,y)}for(let y=cy+ch+10;y>=cy-10;y-=20){X.lineTo(bx+60+Math.sin(y*.008+t*1.6+i+.6)*44+(y-cy)*.08,y)}X.closePath();X.fill()}X.restore()}}
+ // flower + stars
+ const fa=eo(cl(t,2.5,3.4))*(1-cl(t,4.85,5.3));if(fa>0){X.save();X.globalAlpha=fa;X.translate(770,1390-fa*60);X.rotate(-.18+Math.sin(t*.9)*.03);X.shadowColor='rgba(0,0,0,.12)';X.shadowBlur=20;X.shadowOffsetY=10;X.drawImage(IM.flower,-190,-190,380,383);X.restore();
+  [[590,1430,26,2.9],[560,1478,14,3.1]].forEach(([x,y,r,t0])=>{const k=cl(t,t0,t0+.5);star(x,y,r*eo(k)*(1+.12*Math.sin(t*4+x)),fa)})}
+ // text
+ const txo=1-cl(t,4.85,5.25);
+ X.fillStyle='rgba(30,30,32,.82)';
+ {const s='晚安，海也睡了';const n=Math.floor(cl(t,3.0,4.0)*s.length+.001);X.globalAlpha=txo;X.font='400 40px SC';X.textAlign='center';for(let i=0;i<n;i++)X.fillText(s[i],92,600+i*62)}
+ {X.globalAlpha=txo*.9;X.font='400 29px SC';const s='波の音だけが、まだ起きている';sp(s,150,1548,7,Math.floor(cl(t,3.4,4.5)*s.length))}
+ {const k=eo(cl(t,4.0,4.6));X.globalAlpha=k*txo*.75;X.font='italic 38px CI';X.textAlign='left';X.fillText('the sea is quiet tonight',150,1604)}
+ X.globalAlpha=1;
+ const fi=1-cl(t,0,.5);if(fi>0){X.fillStyle='rgba(239,239,239,'+fi+')';X.fillRect(0,0,W,H)}
+};
+function img(k,src){return new Promise(r=>{const i=new Image();i.onload=()=>{IM[k]=i;r()};i.src=src})}
+Promise.all([img('sea','sea.jpg'),img('flower','flower.webp'),document.fonts.load('400 40px SC'),document.fonts.load('italic 38px CI'),document.fonts.load('300 76px N')].map(p=>p.catch(()=>{}))).then(()=>{fit();window.READY=true;
+ const TO=new URLSearchParams(location.search).get('to');
+ if(!window.__REC){clock();setInterval(clock,20000);const st=performance.now();(function f(){const e=(performance.now()-st)/1000;draw(Math.min(e,DUR));if(e<DUR+.2)requestAnimationFrame(f);else if(TO)location.href=TO})()}});
+</script></body></html>
